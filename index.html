@@ -901,6 +901,36 @@
           }
         })
         .catch(e => console.error("구글 시트 CSV 로드 오류:", e));
+
+      const tipsCsvUrl = `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_SHEET_ID}/pub?gid=134274811&single=true&output=csv&t=${Date.now()}`;
+      fetch(tipsCsvUrl)
+        .then(res => { if (!res.ok) throw new Error("Tips CSV fetch failed"); return res.text(); })
+        .then(text => {
+          const rows = parseCsvRows(text);
+          const parsed = [];
+          for (let i = 0; i < rows.length; i++) {
+            const c = rows[i];
+            if (!c || !c[1]) continue;
+            const title = String(c[1]).trim();
+            if (!title || title === "제목") continue;
+            const rawContent = c[4] ? String(c[4]).trim() : "";
+            const summary = c[3] && String(c[3]).trim() ? String(c[3]).trim() : (rawContent.slice(0, 80) + "...");
+            parsed.push({
+              id: i + 100,
+              category: c[0] && String(c[0]).trim() ? String(c[0]).trim() : "갤럭시 팁",
+              title: title,
+              date: c[2] ? String(c[2]).trim() : "",
+              summary: summary,
+              content: rawContent,
+              blogUrl: c[5] && String(c[5]).trim() ? String(c[5]).trim() : "https://blog.naver.com/rhkddnr5270"
+            });
+          }
+          if (parsed.length > 0) {
+            tipsData = parsed;
+            renderTips();
+          }
+        })
+        .catch(e => console.error("꿀팁 시트 CSV 로드 오류:", e));
     }
 
     function renderPriceList() {
